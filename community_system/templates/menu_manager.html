@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Menu Manager{% endblock %}
+{% block content %}
+<style>
+    .menu-tree {
+        list-style: none;
+        padding-left: 0;
+    }
+    .menu-tree li {
+        margin: 8px 0;
+        padding: 10px;
+        background: #f8f9fa;
+        border-left: 3px solid #667eea;
+        border-radius: 4px;
+    }
+    .menu-tree .level-2 {
+        margin-left: 25px;
+        border-left-color: #2a5298;
+    }
+    .menu-tree .level-3 {
+        margin-left: 50px;
+        border-left-color: #ffd700;
+    }
+    .menu-tree .level-4 {
+        margin-left: 75px;
+        border-left-color: #27ae60;
+    }
+    .btn-sm {
+        padding: 4px 8px;
+        font-size: 12px;
+    }
+</style>
+
+<div class="container-fluid">
+    <h2><i class="bi bi-menu-button-wide"></i> Menu Manager</h2>
+    <p>Create and manage your navigation menu structure</p>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Add New Menu Item</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('add_menu_item') }}">
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <input type="text" name="title" class="form-control" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Level</label>
+                            <select name="level" id="level" class="form-select" required onchange="updateParentOptions()">
+                                <option value="1">Level 1 (Top Level)</option>
+                                <option value="2">Level 2</option>
+                                <option value="3">Level 3</option>
+                                <option value="4">Level 4</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3" id="parent-select" style="display:none;">
+                            <label class="form-label">Parent Item</label>
+                            <select name="parent_id" id="parent_id" class="form-select">
+                                <option value="">-- Select Parent --</option>
+                                {% for item in menu_items %}
+                                <option value="{{ item.id }}" data-level="{{ item.level }}">
+                                    {{ '&nbsp;&nbsp;' * (item.level - 1)|safe }}{{ item.title }} (Level {{ item.level }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">URL (optional)</label>
+                            <input type="text" name="url" class="form-control" placeholder="/community/events">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Icon (optional)</label>
+                            <input type="text" name="icon" class="form-control" placeholder="bi-calendar-event">
+                            <small class="text-muted">Bootstrap Icons class name</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Sort Order</label>
+                            <input type="number" name="sort_order" class="form-control" value="0">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Add Menu Item
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Current Menu Structure</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="menu-tree">
+                        {% for item in menu_tree %}
+                            <li class="level-{{ item.level }}">
+                                <strong>{{ item.title }}</strong>
+                                <span class="badge bg-secondary">Level {{ item.level }}</span>
+                                {% if item.url %}
+                                    <span class="badge bg-info">{{ item.url }}</span>
+                                {% endif %}
+                                <div class="float-end">
+                                    <form method="POST" action="{{ url_for('delete_menu_item', item_id=item.id) }}" style="display:inline;" onsubmit="return confirm('Delete this item and all its children?');">
+                                        <button type="submit" class="btn btn-danger btn-sm">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    
+                    {% if not menu_tree %}
+                        <p class="text-muted">No menu items yet. Add your first item!</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateParentOptions() {
+    const level = parseInt(document.getElementById('level').value);
+    const parentSelect = document.getElementById('parent-select');
+    const parentId = document.getElementById('parent_id');
+    
+    if (level === 1) {
+        parentSelect.style.display = 'none';
+        parentId.value = '';
+    } else {
+        parentSelect.style.display = 'block';
+        // filter parent options based on level
+        const options = parentId.querySelectorAll('option');
+        options.forEach(opt => {
+            const optLevel = parseInt(opt.getAttribute('data-level'));
+            if (optLevel && optLevel >= level) {
+                opt.style.display = 'none';
+                opt.disabled = true;
+            } else {
+                opt.style.display = 'block';
+                opt.disabled = false;
+            }
+        });
+    }
+}
+</script>
+{% endblock %}
